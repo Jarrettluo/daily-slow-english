@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>每日慢速英语</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    :root {
+      --primary: #00d9ff;
+      --secondary: #00ff88;
+      --bg-dark: #1a1a2e;
+      --bg-mid: #16213e;
+      --bg-light: #0f3460;
+      --text: #fff;
+      --text-secondary: rgba(255,255,255,0.6);
+      --card-bg: rgba(255,255,255,0.04);
+      --card-active: rgba(0,217,255,0.08);
+      --nav-bg: rgba(255,255,255,0.08);
+      --control-bg: rgba(255,255,255,0.1);
+      --btn-text: #fff;
+    }
+    
+    [data-theme="light"] {
+      --bg-dark: #f5f7fa;
+      --bg-mid: #e8ecf0;
+      --bg-light: #dde2e8;
+      --text: #1a1a2e;
+      --text-secondary: rgba(26,26,46,0.6);
+      --card-bg: rgba(26,26,46,0.04);
+      --card-active: rgba(0,217,255,0.1);
+      --nav-bg: rgba(26,26,46,0.08);
+      --control-bg: rgba(26,26,46,0.1);
+      --btn-text: #1a1a2e;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans CJK SC', sans-serif;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-mid) 50%, var(--bg-light) 100%);
+      min-height: 100vh;
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 180px;
+      transition: all 0.3s ease;
+    }
+    
+    body[data-theme="light"] {
+      background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf0 50%, #dde2e8 100%);
+    }
+    
+    .header {
+      text-align: center;
+      padding: 16px 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    
+    .header-left {
+      flex: 1;
+    }
+    
+    .header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .header h1 svg {
+      width: 24px;
+      height: 24px;
+    }
+    
+    .header-controls {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: var(--nav-bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--text);
+    }
+    
+    .icon-btn.active {
+      background: var(--primary);
+    }
+    
+    .icon-btn.active svg {
+      fill: var(--bg-dark);
+    }
+    
+    .date-display {
+      text-align: center;
+      margin-bottom: 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    
+    .date-display .date-en {
+      font-size: 18px;
+      font-weight: 600;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .days-nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 0 8px;
+      margin-bottom: 20px;
+      scrollbar-width: none;
+    }
+    
+    .days-nav::-webkit-scrollbar {
+      display: none;
+    }
+    
+    .day-btn {
+      flex-shrink: 0;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 20px;
+      background: var(--nav-bg);
+      color: var(--text-secondary);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .day-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: var(--bg-dark);
+      font-weight: 600;
+    }
+    
+    [data-theme="light"] .day-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+    }
+    
+    .content {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    .sentence {
+      margin-bottom: 20px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      transition: all 0.3s ease;
+    }
+    
+    .sentence.active {
+      background: var(--card-active);
+      border: 1px solid rgba(0,217,255,0.25);
+    }
+    
+    .sentence.completed {
+      opacity: 0.35;
+    }
+    
+    .english {
+      font-size: 17px;
+      line-height: 2;
+      margin-bottom: 8px;
+    }
+    
+    .word {
+      display: inline;
+      padding: 2px 1px;
+      margin: 0 2px;
+      border-radius: 4px;
+      min-width: 0.6em;
+    }
+    
+    .word.highlight {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: var(--bg-dark);
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px var(--bg-dark);
+    }
+    
+    [data-theme="light"] .word.highlight {
+      background: transparent !important;
+      color: var(--text) !important;
+      border: none !important;
+      box-shadow: 0 0 0 1.5px #00aa55 !important;
+      border-radius: 6px !important;
+      font-weight: normal !important;
+    }
+    
+    .word.read {
+      color: var(--secondary);
+      opacity: 0.6;
+    }
+    
+    .chinese {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    
+    .chinese.hidden {
+      display: none;
+    }
+    
+    .controls {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--control-bg);
+      backdrop-filter: blur(20px);
+      padding: 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-top: 1px solid var(--nav-bg);
+    }
+    
+    .controls-top {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+    
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .btn svg {
+      width: 16px;
+      height: 16px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: var(--bg-dark);
+    }
+    
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+    
+    .btn-secondary {
+      background: var(--nav-bg);
+      color: var(--text);
+    }
+    
+    .btn-secondary:active {
+      opacity: 0.8;
+    }
+    
+    .btn-secondary.active {
+      background: var(--primary);
+      color: var(--bg-dark);
+    }
+    
+    .select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--nav-bg);
+      border-radius: 10px;
+      padding: 0 10px;
+    }
+    
+    .select-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    
+    .speed-select {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 13px;
+      padding: 10px 4px;
+    }
+    
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--nav-bg);
+    }
+    
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    
+    .status {
+      font-size: 12px;
+      color: var(--text-secondary);
+      width: 100%;
+      text-align: center;
+    }
+    
+    .length-info {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="progress">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  
+  <div class="header">
+    <div class="header-left">
+      <h1>
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad)" stroke-width="2">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00d9ff"/>
+              <stop offset="100%" stop-color="#00ff88"/>
+            </linearGradient>
+          </defs>
+          <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        每日慢速英语
+      </h1>
+    </div>
+    <div class="header-controls">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="切换主题">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="cnBtn" onclick="toggleCN()" title="显示中文" class="active">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  
+  <div class="date-display">
+    Today: <span class="date-en" id="dateDisplay"></span>
+  </div>
+  
+  <div class="days-nav" id="daysNav"></div>
+  
+  <div class="length-info" id="lengthInfo"></div>
+  
+  <div class="content" id="content"></div>
+  
+  <div class="controls">
+    <div class="controls-top">
+      <div class="select-wrap">
+        <span class="select-label">语速</span>
+        <select class="speed-select" id="speedSelect" onchange="setSpeed(this.value)">
+          <option value="0.5">0.5x</option>
+          <option value="0.7" selected>0.7x</option>
+          <option value="0.85">0.85x</option>
+          <option value="1">1.0x</option>
+        </select>
+      </div>
+      
+      <div class="select-wrap">
+        <span class="select-label">声音</span>
+        <select class="speed-select" id="voiceSelect" onchange="setVoice(this.value)">
+          <option value="">默认</option>
+        </select>
+      </div>
+      
+      <button class="btn btn-secondary" onclick="reset()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 4v6h6M23 20v-6h-6"/>
+          <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+        </svg>
+        重播
+      </button>
+    </div>
+    
+    <div class="status" id="status">选择一天开始学习</div>
+    
+    <button class="btn btn-primary" id="playBtn" onclick="togglePlay()" style="width:100%;justify-content:center;">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      播放
+    </button>
+  </div>
+
+  <script>
+    const today = new Date();
+    const day = today.getDate();
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const suffix = (d) => {
+      if (d > 3 && d < 21) return 'th';
+      switch (d % 10) {
+        case 1: return 'st';
+        case 2: return 'nd';
+        case 3: return 'rd';
+        default: return 'th';
+      }
+    };
+    const englishDate = day + suffix(day) + ' ' + monthNames[today.getMonth()];
+    document.getElementById('dateDisplay').textContent = englishDate;
+    
+    // Calculate yesteday and day before
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const dayBefore = new Date(today);
+    dayBefore.setDate(dayBefore.getDate() - 2);
+    
+    const formatDate = (d) => d.getDate() + suffix(d.getDate()) + ' ' + monthNames[d.getMonth()];
+    
+    const lessons = {
+      'today': {
+        title: formatDate(today),
+        sentences: [
+          { english: "In a little corner of the city, there lived two young girls.", chinese: "在城市的一个小角落里，住着两个年轻的女孩。" },
+          { english: "Their room was small but clean.", chinese: "她们的房间很小但很干净。" },
+          { english: "It faced the street.", chinese: "房间朝向街道。" },
+          { english: "Between them and the next building, there was a old wall.", chinese: "在她们和另一栋建筑之间，有一堵旧墙。" },
+          { english: "Behind the wall, there was a big ivy vine.", chinese: "墙后面有一棵很大的常春藤。" },
+          { english: "The leaves of the vine covered the old wall.", chinese: "常春藤的叶子覆盖了旧墙。" },
+          { english: "In autumn, the leaves began to fall.", chinese: "秋天来了，叶子开始飘落。" },
+          { english: "One of the girls was named Johnsy.", chinese: "其中一个女孩叫Johnsy。" },
+          { english: "The other was named Sue.", chinese: "另一个叫Sue。" },
+          { english: "They were artists.", chinese: "她们是艺术家。" },
+          { english: "They found each other in an art school.", chinese: "她们在艺术学校相识。" },
+          { english: "They were good friends.", chinese: "她们是好朋友。" },
+          { english: "Johnsy became very sick.", chinese: "Johnsy生病了，而且病得很重。" },
+          { english: "She lay in bed all day.", chinese: "她整天躺在床上。" },
+          { english: "She looked at the window.", chinese: "她看着窗户。" },
+          { english: "She counted the leaves outside.", chinese: "她数着外面的叶子。" },
+          { english: "Only a few leaves were left.", chinese: "只剩下的几片叶子了。" },
+          { english: "Ten, Nine, Eight...", chinese: "十、九、八..." },
+          { english: "Seven, Five, Three...", chinese: "七、五、三..." },
+          { english: "Then there were only two.", chinese: "后来只剩下两片了。" },
+          { english: "One leaf.", chinese: "还有一片。" },
+          { english: "Johnsy said she would die when the last leaf fell.", chinese: "Johnsy说最后一片叶子落下时她就会死去。" },
+          { english: "She did not want to get well.", chinese: "她不想好起来。" },
+          { english: "Sue was very worried.", chinese: "Sue非常担心。" },
+          { english: "Sue called the old painter, Behrman.", chinese: "她叫来了老画家Behrman。" },
+          { english: "Behrman was their neighbor.", chinese: "Behrman是她们的邻居。" },
+          { english: "He was an old man.", chinese: "他是个老人。" },
+          { english: "He had a bad temper.", chinese: "他脾气不好。" },
+          { english: "But he was kind at heart.", chinese: "但他有一颗善良的心。" },
+          { english: "He said the last leaf would never fall.", chinese: "他说最后一片叶子永远不会落下。" },
+          { english: "It was a cold night.", chinese: "那是一个寒冷的夜晚。" },
+          { english: "The wind blew hard.", chinese: "风猛烈地吹着。" },
+          { english: "Johnsy lay in bed.", chinese: "Johnsy躺在床上。" },
+          { english: "She looked at the wall.", chinese: "她看着墙。" },
+          { english: "The last leaf was still there.", chinese: "最后一片叶子还在那里。" },
+          { english: "It stayed all night.", chinese: "它整夜都在那里。" },
+          { english: "It stayed in the morning.", chinese: "早上也还在。" },
+          { english: "Johnsy saw it.", chinese: "Johnsy看到了。" },
+          { english: "She was surprised.", chinese: "她很惊讶。" },
+          { english: "She thought the leaf was special.", chinese: "她认为这片叶子很特别。" },
+          { english: "She wanted to live.", chinese: "她想要活下去。" },
+          { english: "She called for Sue.", chinese: "她叫Sue过来。" },
+          { english: "She wanted some soup.", chinese: "她想喝汤。" },
+          { english: "She was getting better.", chinese: "她好起来了。" },
+          { english: "The doctor came.", chinese: "医生来了。" },
+          { english: "He said Johnsy would live.", chinese: "他说Johnsy会活下去。" },
+          { english: "But the old man, Behrman, was gone.", chinese: "但是老人Behrman不在了。" },
+          { english: "He was sick.", chinese: "他生病了。" },
+          { english: "He died that night.", chinese: "他那天晚上去世了。" },
+          { english: "Under his coat, they found a green leaf.", chinese: "在他们的外套下，发现了一片绿色的叶子。" },
+          { english: "It was painted on the wall.", chinese: "它被画在墙上。" },
+          { english: "Behrman had saved Johnsy.", chinese: "Behrman救活了Johnsy。" },
+          { english: "The last leaf became a symbol of hope.", chinese: "最后一片叶子成了希望的象征。" },
+          { english: "This is a story about friendship.", chinese: "这是一个关于友谊的故事。" }
+        ]
+      },
+      'yesterday': {
+        title: formatDate(yesterday) + ' (The Gift of the Magi)',
+        sentences: [
+          { english: "One dollar and eighty-seven cents.", chinese: "一块钱八十七分。" },
+          { english: "That was all.", chinese: "这就是全部了。" },
+          { english: "And sixty cents of it was in pennies.", chinese: "其中六十分是便士。" },
+          { english: "Pennies saved one at a time by Mrs. Dillingham Young.", chinese: "狄林汉姆杨夫人一分一分地攒起来的。" },
+          { english: "She had finally saved twenty dollars.", chinese: "她终于攒了二十块钱。" },
+          { english: "And eighty-seven cents to buy a present.", chinese: "还剩八十七分来买礼物。" },
+          { english: "Jim would not like her to be poor.", chinese: "吉姆不会喜欢她穷的。" },
+          { english: "But maybe two dollars and a cent would buy something else.", chinese: "但是两块一还能买点别的。" },
+          { english: "Della had beautiful long brown hair.", chinese: "德拉有一头漂亮的棕色长发。" },
+          { english: "It fell below her knee.", chinese: "头发长到膝盖以下。" },
+          { english: "She would often stand by the window.", chinese: "她经常站在窗户旁边。" },
+          { english: "She looked at her hair and cried.", chinese: "她看着头发哭了。" },
+          { english: "She had an idea.", chinese: "她有了一个主意。" },
+          { english: "She would sell her hair.", chinese: "她要卖掉头发。" },
+          { english: "There was one person who bought hair.", chinese: "有一个人收头发。" },
+          { english: "His name was Sofronie.", chinese: "他叫索弗罗尼。" },
+          { english: "He had a shop across the street.", chinese: "他在街对面有个店。" },
+          { english: "Della ran to find him.", chinese: "德拉跑去找他。" },
+          { english: "Will you buy my hair?", chinese: "你买我的头发吗？" },
+          { english: "Twenty dollars.", chinese: "二十块钱。" },
+          { english: "That was the price.", chinese: "这是价格。" },
+          { english: "Della left the shop happy.", chinese: "德拉高兴地离开了店。" },
+          { english: "Now she had twenty dollars.", chinese: "现在她有二十块钱了。" },
+          { english: "She went to find a gift for Jim.", chinese: "她去找给吉姆的礼物。" },
+          { english: "She found a nice watch chain.", chinese: "她找到了一条漂亮的手表链。" },
+          { english: "It was made of pure platinum.", chinese: "是纯铂金的。" },
+          { english: "It cost exactly twenty-one dollars.", chinese: "正好花了二十一块钱。" },
+          { english: "She gave one dollar and eighty-seven cents.", chinese: "她给了一块钱八十七分。" },
+          { english: "The store owner kept the extra nine cents.", chinese: "店主留下了多找的九分钱。" },
+          { english: "Della ran home.", chinese: "德拉跑回家。" },
+          { english: "She began to cook dinner.", chinese: "她开始做晚饭。" },
+          { english: "Jim came home at seven.", chinese: "吉姆七点回到家。" },
+          { english: "He looked at Della strange.", chinese: "他奇怪地看着德拉。" },
+          { english: "What happened to your hair?", chinese: "你的头发怎么了？" },
+          { english: "I sold it.", chinese: "我卖了。" },
+          { english: "I sold it to buy you a gift.", chinese: "我卖了给你买礼物。" },
+          { english: "Look, a nice watch chain!", chinese: "看，漂亮的手表链！" },
+          { english: "Jim smiled.", chinese: "吉姆笑了。" },
+          { english: "But then he looked sad.", chinese: "但然后他难过了。" },
+          { english: "I sold my watch.", chinese: "我卖了手表。" },
+          { english: "I sold it to buy combs for your hair.", chinese: "我卖了给你买梳子。" },
+          { english: "Your beautiful hair is gone.", chinese: "你漂亮的头发没了。" },
+          { english: "But I still love you.", chinese: "但我还是爱你。" },
+          { english: "And the combs are useless now.", chinese: "梳子现在没用了。" },
+          { english: "Della cried.", chinese: "德拉哭了。" },
+          { english: "But then they both laughed.", chinese: "但然后他们都笑了。" },
+          { english: "Their gifts were useless.", chinese: "他们的礼物都没用了。" },
+          { english: "But they loved each other.", chinese: "但他们相爱。" },
+          { english: "That is the true gift.", chinese: "这就是真正的礼物。" },
+          { english: "The Gift of the Magi teaches us about love.", chinese: "麦琪的礼物教导我们关于爱。" },
+          { english: "Sometimes the best gifts are not things.", chinese: "有时候最好的礼物不是东西。" }
+        ]
+      },
+      'daybefore': {
+        title: formatDate(dayBefore) + ' (A Christmas Carol excerpt)',
+        sentences: [
+          { english: "Marley was dead.", chinese: "马利死了。" },
+          { english: "To begin with.", chinese: "首先。" },
+          { english: "There is no doubt whatever about that.", chinese: "这毫无疑问。" },
+          { english: "He was as dead as a door-nail.", chinese: "他死得不能再死了。" },
+          { english: "Scrooge knew he was dead?", chinese: "史克罗基知道他死了吗？" },
+          { english: "Of course he did.", chinese: "他当然知道。" },
+          { english: "How did he know?", chinese: "他怎么知道的？" },
+          { english: "Because he and Scrooge were partners.", chinese: "因为他是史克罗基的合伙人。" },
+          { english: "Scrooge was his only friend.", chinese: "史克罗基是他唯一的朋友。" },
+          { english: "But Scrooge was not sad.", chinese: "但史克罗基不难过。" },
+          { english: "He did not pretend to be sad.", chinese: "他没有假装难过。" },
+          { english: "He was a good man of business.", chinese: "他是个好商人。" },
+          { english: "He carried his dead partner well.", chinese: "他很好地处理了合伙人的后事。" },
+          { english: "Old Marley was as dead as a stone.", chinese: "老马利死得硬邦邦的。" },
+          { english: "Scrooge never painted old Marley out.", chinese: "史克罗基从来没有忘记马利。" },
+          { english: "He was very quiet in his office.", chinese: "他办公室里很安静。" },
+          { english: "A fog came in from the river.", chinese: "河里飘来了雾。" },
+          { english: "It was very cold.", chinese: "天气很冷。" },
+          { english: "The fog made everything dark.", chinese: "雾让一切变暗。" },
+          { english: "People were walking in the street.", chinese: "人们走��街上。" },
+          { english: "It was three o'clock in the afternoon.", chinese: "下午三点。" },
+          { english: "The room was very dark.", chinese: "房间很暗。" },
+          { english: "Scrooge had a small fire.", chinese: "史克罗基有个小炉子。" },
+          { english: "His clerk had a bigger fire.", chinese: "他的职员有个更大的炉子。" },
+          { english: "The clerk's name was Bob Cratchit.", chinese: "职员叫鲍勃·克拉奇。" },
+          { english: "He was a small boy.", chinese: "他是个小男孩。" },
+          { english: "He had a curly head.", chinese: "他有个卷发头。" },
+          { english: "He worked very late.", chinese: "他工作到很晚。" },
+          { english: "Scrooge sat in his chair.", chinese: "史克罗基坐在椅子里。" },
+          { english: "He thought about his dead partner.", chinese: "他想着他死去的合伙人。" },
+          { english: "A ghost came to see him.", chinese: "一个鬼来找他。" },
+          { english: "It was Marley's ghost.", chinese: "是马利的鬼魂。" },
+          { english: "It had chains like cash boxes.", chinese: "它戴着像钱箱一样的锁链。" },
+          { english: "Each chain had money in it.", chinese: "每条链子里都有钱。" },
+          { english: "Seven years ago, Marley died.", chinese: "七年前马利死了。" },
+          { english: "He had not changed at all.", chinese: "他一点都没变。" },
+          { english: "Why do you come?", chinese: "你为什么来？" },
+          { english: "Why do you walk like that?", chinese: "为什么你那样走路？" },
+          { english: "I am here tonight to warn you.", chinese: "今晚我来警告你。" },
+          { english: "You will be visited by three ghosts.", chinese: "你会被三个鬼拜访。" },
+          { english: "The first ghost will come at one.", chinese: "第一个鬼一点钟来。" },
+          { english: "The second at two.", chinese: "第二个两点钟来。" },
+          { english: "The third at three.", chinese: "第三个三点钟来。" },
+          { english: "You will understand what this means.", chinese: "你会明白这是什么意思。" },
+          { english: "Please help me.", chinese: "请帮助我。" },
+          { english: "Save me from this fate.", chinese: "拯救我免于这个命运。" },
+          { english: "I cannot do anything.", chinese: "我什么也做不了。" },
+          { english: "I am a dead man.", chinese: "我是个死人。" },
+          { english: "I cannot help myself.", chinese: "我帮不了自己。" },
+          { english: "You must listen to me.", chinese: "你必须听我的。" },
+          { english: "Goodbye.", chinese: "再见。" }
+        ]
+      },
+      'day1': {
+        title: 'Day 1 - Greetings',
+        sentences: [
+          { english: "Good morning! How did you sleep?", chinese: "早上好！睡得怎么样？" },
+          { english: "I'm doing well, thanks for asking.", chinese: "我很好谢谢关心。" },
+          { english: "What have you been up to lately?", chinese: "你最近在忙什么？" },
+          { english: "Not much, just working on a project.", chinese: "没什么，就是在忙一个项目。" },
+          { english: "We should catch up sometime soon.", chinese: "我们找个时间聚聚吧。" }
+        ]
+      },
+      'day2': {
+        title: 'Day 2 - Daily Routines',
+        sentences: [
+          { english: "What time do you usually wake up?", chinese: "你一般几点起床？" },
+          { english: "I try to hit the gym before work.", chinese: "我尽量在上班前去健身房。" },
+          { english: "I usually grab breakfast on the go.", chinese: "我通常路上买早餐。" },
+          { english: "It takes me about an hour to get to work.", chinese: "我上班大约需要一小时。" },
+          { english: "After work, I like to unwind with a book.", chinese: "下班后我喜欢看书放松。" }
+        ]
+      },
+      'day3': {
+        title: 'Day 3 - Making Plans',
+        sentences: [
+          { english: "Are you free this weekend?", chinese: "你这个周末有空吗？" },
+          { english: "How about we grab lunch together?", chinese: "我们一起吃个午饭怎么样？" },
+          { english: "That sounds great! Where should we meet?", chinese: "太好了！我们在哪里见面？" },
+          { english: "Does one o'clock work for you?", chinese: "一点钟你方便吗？" },
+          { english: "Perfect! See you then.", chinese: "完美！到时候见。" }
+        ]
+      }
+    };
+    
+    let currentDay = 'today';
+    let currentSentence = 0;
+    let currentWord = 0;
+    let isPlaying = false;
+    let utterance = null;
+    let words = [];
+    let currentLessons = [];
+    let synth = window.speechSynthesis;
+    let showCN = true;
+    let selectedVoice = null;
+    let voices = [];
+    let currentTheme = 'dark';
+    
+    // Settings persistence
+    function saveSettings() {
+      localStorage.setItem('slowEnglishSettings', JSON.stringify({
+        theme: currentTheme,
+        showCN: showCN,
+        currentDay: currentDay,
+        currentSentence: currentSentence,
+        speed: document.getElementById('speedSelect').value,
+        voice: document.getElementById('voiceSelect').value
+      }));
+    }
+    
+    function loadSettings() {
+      try {
+        const settings = JSON.parse(localStorage.getItem('slowEnglishSettings'));
+        if (settings) {
+          currentTheme = settings.theme || 'dark';
+          showCN = settings.showCN !== false;
+          currentDay = settings.currentDay || 'today';
+          currentSentence = settings.currentSentence || 0;
+          
+          // Apply theme
+          document.body.setAttribute('data-theme', currentTheme);
+          
+          // Apply CN visibility
+          const cnBtn = document.getElementById('cnBtn');
+          if (showCN) {
+            cnBtn.classList.add('active');
+          } else {
+            cnBtn.classList.remove('active');
+          }
+          
+          // Apply speed
+          if (settings.speed) {
+            document.getElementById('speedSelect').value = settings.speed;
+          }
+        }
+      } catch (e) {}
+    }
+    
+    loadSettings();
+    
+    // Load voices
+    function loadVoices() {
+      voices = synth.getVoices();
+      const voiceSelect = document.getElementById('voiceSelect');
+      voiceSelect.innerHTML = '<option value="">默认</option>';
+      
+      // Try to find male and female voices
+      let maleVoice = null;
+      let femaleVoice = null;
+      
+      voices.forEach((voice, i) => {
+        if (voice.lang.includes('en')) {
+          const option = document.createElement('option');
+          option.value = i;
+          option.textContent = voice.name;
+          voiceSelect.appendChild(option);
+          
+          // Check gender
+          const name = voice.name.toLowerCase();
+          if (!maleVoice && (name.includes('male') || name.includes('david') || name.includes('james') || name.includes('mark'))) {
+            maleVoice = i;
+          }
+          if (!femaleVoice && (name.includes('female') || name.includes('zira') || name.includes('susan') || name.includes('jenny'))) {
+            femaleVoice = i;
+          }
+        }
+      });
+      
+      // Add shortcuts if found
+      if (maleVoice !== null || femaleVoice !== null) {
+        let html = '<option value="">默认</option>';
+        if (maleVoice !== null) {
+          html += `<option value="${maleVoice}">男声</option>`;
+        }
+        if (femaleVoice !== null) {
+          html += `<option value="${femaleVoice}">女声</option>`;
+        }
+        voiceSelect.innerHTML = html;
+      }
+    }
+    
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    loadVoices();
+    
+    function splitWords(text) {
+      const parts = text.split(/(\s+)/);
+      return parts.filter(p => p.length > 0).map((part, i) => ({
+        text: part,
+        isSpace: /^\s+$/.test(part),
+        index: i
+      }));
+    }
+    
+    function renderDaysNav() {
+      const nav = document.getElementById('daysNav');
+      const days = Object.keys(lessons);
+      nav.innerHTML = days.map(day => {
+        const label = day === 'today' ? lessons[day].title : lessons[day].title;
+        return `<button class="day-btn ${day === currentDay ? 'active' : ''}" onclick="selectDay('${day}')">${label}</button>`;
+      }).join('');
+    }
+    
+    function selectDay(day) {
+      stop();
+      currentDay = day;
+      currentSentence = 0;
+      currentWord = 0;
+      renderDaysNav();
+      render();
+      updateProgress();
+    }
+    
+    function getContent() {
+      return lessons[currentDay].sentences;
+    }
+    
+    function render() {
+      currentLessons = getContent();
+      
+      const sentenceCount = currentLessons.length;
+      const wordCount = currentLessons.reduce((acc, s) => acc + s.english.split(' ').length, 0);
+      const estimatedMinutes = Math.ceil(wordCount / 100);
+      document.getElementById('lengthInfo').textContent = 
+        `${sentenceCount} 句 - 约 ${wordCount} 单词 - 预计 ${estimatedMinutes}-${estimatedMinutes + 1} 分钟`;
+      
+      const container = document.getElementById('content');
+      container.innerHTML = currentLessons.map((lesson, sIdx) => {
+        const wordParts = splitWords(lesson.english);
+        const englishHtml = wordParts.map((w, wIdx) => 
+          w.isSpace ? w.text : 
+          `<span class="word" id="word-${sIdx}-${wIdx}" data-sentence="${sIdx}" data-word="${wIdx}">${w.text}</span>`
+        ).join('');
+        
+        return `
+          <div class="sentence" id="sentence-${sIdx}">
+            <div class="english">${englishHtml}</div>
+            <div class="chinese ${showCN ? '' : 'hidden'}">${lesson.chinese}</div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    function toggleTheme() {
+      const body = document.body;
+      if (body.getAttribute('data-theme') === 'dark') {
+        body.setAttribute('data-theme', 'light');
+        currentTheme = 'light';
+      } else {
+        body.setAttribute('data-theme', 'dark');
+        currentTheme = 'dark';
+      }
+      saveSettings();
+    }
+    
+    function toggleCN() {
+      showCN = !showCN;
+      const btn = document.getElementById('cnBtn');
+      if (showCN) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+      document.querySelectorAll('.chinese').forEach(el => {
+        el.classList.toggle('hidden', !showCN);
+      });
+      saveSettings();
+    }
+    
+    function clearHighlights() {
+      document.querySelectorAll('.word.highlight').forEach(el => {
+        el.classList.remove('highlight');
+        el.classList.add('read');
+      });
+      document.querySelectorAll('.word.read').forEach(el => {
+        if (!el.classList.contains('highlight')) {
+          el.style.opacity = '0.5';
+        }
+      });
+    }
+    
+    function highlightWord(sentenceIdx, wordIdx) {
+      const el = document.getElementById(`word-${sentenceIdx}-${wordIdx}`);
+      if (el) {
+        el.classList.add('highlight');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    
+    function setSpeed(speed) {
+      if (utterance) {
+        utterance.rate = parseFloat(speed);
+      }
+    }
+    
+    function setVoice(voiceIndex) {
+      selectedVoice = voiceIndex !== '' ? voices[parseInt(voiceIndex)] : null;
+    }
+    
+    function reset() {
+      stop();
+      currentSentence = 0;
+      currentWord = 0;
+      render();
+      updateProgress();
+      document.getElementById('status').textContent = '准备就绪';
+      saveSettings();
+    }
+    
+    function stop() {
+      synth.cancel();
+      isPlaying = false;
+      document.getElementById('playBtn').innerHTML = `
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        播放
+      `;
+      document.querySelectorAll('.sentence').forEach(s => s.classList.remove('active'));
+      clearHighlights();
+      saveSettings();
+    }
+    
+    function togglePlay() {
+      if (isPlaying) {
+        stop();
+        return;
+      }
+      
+      if (currentSentence >= currentLessons.length) {
+        currentSentence = 0;
+        currentWord = 0;
+        render();
+      }
+      
+      play();
+    }
+    
+    function play() {
+      if (currentSentence >= currentLessons.length) {
+        stop();
+        document.getElementById('status').textContent = '本课完成';
+        return;
+      }
+      
+      isPlaying = true;
+      document.getElementById('playBtn').innerHTML = `
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+        暂停
+      `;
+      document.getElementById('status').textContent = `第 ${currentSentence + 1} / ${currentLessons.length} 句`;
+      
+      document.querySelectorAll('.sentence').forEach((s, i) => {
+        s.classList.remove('active');
+        if (i < currentSentence) s.classList.add('completed');
+      });
+      const currentEl = document.getElementById(`sentence-${currentSentence}`);
+      currentEl.classList.add('active');
+      currentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      document.querySelectorAll(`[data-sentence="${currentSentence}"]`).forEach(el => {
+        el.classList.remove('highlight', 'read');
+        el.style.opacity = '1';
+      });
+      
+      words = splitWords(currentLessons[currentSentence].english);
+      currentWord = 0;
+      
+      const text = currentLessons[currentSentence].english;
+      utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = parseFloat(document.getElementById('speedSelect').value);
+      utterance.lang = 'en-US';
+      
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+      }
+      
+      utterance.onboundary = (event) => {
+        if (event.name === 'word' && isPlaying) {
+          while (currentWord < words.length && words[currentWord].isSpace) {
+            currentWord++;
+          }
+          if (currentWord < words.length) {
+            highlightWord(currentSentence, currentWord);
+            currentWord++;
+          }
+        }
+      };
+      
+      utterance.onend = () => {
+        currentSentence++;
+        currentWord = 0;
+        updateProgress();
+        setTimeout(play, 400);
+      };
+      
+      utterance.onerror = (e) => {
+        console.error('TTS Error:', e);
+        currentSentence++;
+        currentWord = 0;
+        updateProgress();
+        play();
+      };
+      
+      synth.speak(utterance);
+    }
+    
+    function updateProgress() {
+      const percent = currentLessons.length > 0 ? (currentSentence / currentLessons.length) * 100 : 0;
+      document.getElementById('progressBar').style.width = percent + '%';
+    }
+    
+    renderDaysNav();
+    render();
+    
+    document.addEventListener('dblclick', e => e.preventDefault());
+  </script>
+</body>
+</html>
