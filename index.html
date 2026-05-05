@@ -408,9 +408,9 @@
         <span class="select-label">语速</span>
         <select class="speed-select" id="speedSelect" onchange="setSpeed(this.value)">
           <option value="0.5">0.5x</option>
-          <option value="0.7" selected>0.7x</option>
+          <option value="0.7">0.7x</option>
           <option value="0.85">0.85x</option>
-          <option value="1">1.0x</option>
+          <option value="1" selected>1.0x</option>
         </select>
       </div>
       
@@ -694,7 +694,7 @@
     const audioCache = {};
 
     // Track current speed and voice for change detection
-    let lastSpeed = '0.7';
+    let lastSpeed = '1';
     let lastVoice = DEFAULT_VOICE;
 
     // Settings persistence
@@ -740,22 +740,19 @@
 
     // Voice loading - fetch from TTS server
     function loadVoices() {
-      fetch(`${API_URL}/voices`)
-        .then(res => res.json())
-        .then(data => {
-          const voiceSelect = document.getElementById('voiceSelect');
-          // Keep default option, add server voices
-          voiceSelect.innerHTML = `<option value="${DEFAULT_VOICE}">默认 (${DEFAULT_VOICE})</option>`;
-          data.voices.forEach(v => {
-            const option = document.createElement('option');
-            option.value = v;
-            option.textContent = v;
-            voiceSelect.appendChild(option);
-          });
-          // Set default voice as selected
-          voiceSelect.value = DEFAULT_VOICE;
-        })
-        .catch(e => console.error('Failed to load voices:', e));
+      const voiceSelect = document.getElementById('voiceSelect');
+      const displayVoices = [
+        { value: 'en-US-AndrewNeural', label: 'Andrew (male)' },
+        { value: 'en-US-AriaNeural', label: 'Aria (female)' }
+      ];
+      voiceSelect.innerHTML = `<option value="${DEFAULT_VOICE}">默认</option>`;
+      displayVoices.forEach(v => {
+        const option = document.createElement('option');
+        option.value = v.value;
+        option.textContent = v.label;
+        voiceSelect.appendChild(option);
+      });
+      voiceSelect.value = DEFAULT_VOICE;
     }
 
     if (speechSynthesis.onvoiceschanged !== undefined) {
