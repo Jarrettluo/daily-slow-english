@@ -8,8 +8,55 @@ API: POST /tts             - basic TTS, returns audio only (streaming)
 
 import asyncio
 import base64
+import hashlib
+import json
+import os
+import sqlite3
 from aiohttp import web
 import edge_tts
+
+DB_PATH = os.path.join(os.path.dirname(__file__), "tts_cache.db")
+
+# Initialize SQLite cache
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS tts_cache (
+            cache_key TEXT PRIMARY KEY,
+            audio_b64 TEXT NOT NULL,
+            voice TEXT NOT NULL,
+            text TEXT NOT NULL,
+            words TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.close()
+
+init_db()
+
+def make_cache_key(text, voice, rate, pitch):
+    """Generate a unique cache key from request parameters."""
+    data = f"{text}|{voice}|{rate}|{pitch}"
+    return hashlib.sha256(data.encode()).hexdigest()
+
+def get_cached(key):
+    """Return cached audio data or None."""
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute("SELECT audio_b64, words FROM tts_cache WHERE cache_key = ?", (key,)).fetchone()
+    conn.close()
+    if row:
+        return row[0], row[1]
+    return None
+
+def set_cached(key, audio_b64, voice, text, words=None):
+    """Store audio in cache."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "INSERT OR REPLACE INTO tts_cache (cache_key, audio_b64, voice, text, words) VALUES (?, ?, ?, ?, ?)",
+        (key, audio_b64, voice, text, words)
+    )
+    conn.commit()
+    conn.close()
 
 VOICES = [
     # English
@@ -95,7 +142,7 @@ async def tts_with_timing_handler(request):
     """
     Returns audio + word timings for synchronized highlighting.
     Word timings are in milliseconds relative to audio start.
-    Uses SINGLE call to edge_tts instead of two.
+    Uses SINGLE call to edge_tts instead of two. Uses cache.
     """
     try:
         data = await request.json()
@@ -106,6 +153,20 @@ async def tts_with_timing_handler(request):
 
         if not text:
             return web.json_response({"error": "text is required"}, status=400)
+
+        # Check cache first
+        cache_key = make_cache_key(text, voice, rate, pitch)
+        cached = get_cached(cache_key)
+        if cached:
+            audio_b64, words_json = cached
+            words = json.loads(words_json) if words_json else []
+            return web.json_response({
+                "audio": audio_b64,
+                "voice": voice,
+                "text": text,
+                "words": words,
+                "cached": True
+            })
 
         # Collect word timings and audio in SINGLE stream call
         communicate = edge_tts.Communicate(
@@ -127,12 +188,14 @@ async def tts_with_timing_handler(request):
                 audio_data.extend(chunk["data"])
 
         audio_b64 = base64.b64encode(bytes(audio_data)).decode()
+        set_cached(cache_key, audio_b64, voice, text, json.dumps(words))
 
         return web.json_response({
             "audio": audio_b64,
             "voice": voice,
             "text": text,
-            "words": words
+            "words": words,
+            "cached": False
         })
 
     except Exception as e:
@@ -141,6 +204,21 @@ async def tts_with_timing_handler(request):
 
 async def voices_handler(request):
     return web.json_response({"voices": VOICES})
+
+
+async def cache_stats_handler(request):
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute("SELECT COUNT(*) FROM tts_cache").fetchone()
+    conn.close()
+    return web.json_response({"cached_count": row[0] if row else 0})
+
+
+async def cache_clear_handler(request):
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("DELETE FROM tts_cache")
+    conn.commit()
+    conn.close()
+    return web.json_response({"message": "Cache cleared"})
 
 
 async def options_handler(request):
@@ -155,14 +233,21 @@ app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/tts", tts_handler)
 app.router.add_post("/tts_with_timing", tts_with_timing_handler)
 app.router.add_get("/voices", voices_handler)
+app.router.add_get("/cache/stats", cache_stats_handler)
+app.router.add_post("/cache/clear", cache_clear_handler)
 app.router.add_options("/tts", options_handler)
 app.router.add_options("/tts_with_timing", options_handler)
+app.router.add_options("/cache/stats", options_handler)
+app.router.add_options("/cache/clear", options_handler)
 
 if __name__ == "__main__":
     print("Edge TTS Server starting on port 6006...")
     print(f"Voices: {VOICES}")
+    print(f"Cache DB: {DB_PATH}")
     print("\nEndpoints:")
-    print("  POST /tts             - streaming TTS (audio chunks as generated)")
-    print("  POST /tts_with_timing - TTS with word timings for highlighting")
-    print("  GET  /voices          - list available voices")
+    print("  POST /tts              - streaming TTS (audio chunks as generated)")
+    print("  POST /tts_with_timing  - TTS with word timings for highlighting (cached)")
+    print("  GET  /voices           - list available voices")
+    print("  GET  /cache/stats      - cache statistics")
+    print("  POST /cache/clear      - clear the cache")
     web.run_app(app, host="0.0.0.0", port=6006)
