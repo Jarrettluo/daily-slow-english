@@ -14,7 +14,7 @@ python tts_server.py
 
 ## 接口说明
 
-### 1. 语音合成 `/tts`
+### 1. 语音合成 `/tts` (流式)
 
 **请求**
 ```json
@@ -29,20 +29,28 @@ Content-Type: application/json
 }
 ```
 
+**响应**
+- `Content-Type: audio/mpeg`
+- 采用 chunked 传输编码，音频块在生成时立即返回
+- 客户端可以在合成完成前开始播放
+
+**前端调用示例**
+```javascript
+const response = await fetch(`${API_URL}/tts`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ text, voice, rate, pitch })
+});
+const blob = await response.blob();
+const audioUrl = URL.createObjectURL(blob);
+// 立即播放，无需等待整个音频生成
+```
+
 **参数说明**
 - `text` (必填): 要合成的文本
 - `voice` (选填): 语音名称，默认 `en-US-AndrewNeural`
 - `rate` (选填): 语速，格式如 `+0%` 或 `-10%`，默认 `+0%`
 - `pitch` (选填): 音高，格式如 `+0Hz` 或 `-5Hz`，默认 `+0Hz`
-
-**响应**
-```json
-{
-  "audio": "<base64编码的MP3音频>",
-  "voice": "en-US-AndrewNeural",
-  "text": "Hello world"
-}
-```
 
 ---
 
@@ -147,7 +155,7 @@ async function synthesize(text, voice = 'en-US-AndrewNeural') {
     body: JSON.stringify({ text, voice, rate: '+0%', pitch: '+0Hz' })
   });
   const data = await res.json();
-  
+
   // 解码音频
   const binaryString = atob(data.audio);
   const bytes = new Uint8Array(binaryString.length);

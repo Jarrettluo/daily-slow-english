@@ -2,13 +2,12 @@
 """
 Edge TTS Server - Free natural English TTS using Microsoft Edge
 Run: python tts_server.py
-API: POST /tts with {"text": "Hello", "voice": "en-US-AndrewNeural"}
-     POST /tts_with_timing - returns audio + word timings for highlighting
+API: POST /tts             - basic TTS, returns audio only (streaming)
+     POST /tts_with_timing - TTS with word timings for highlighting
 """
 
 import asyncio
 import base64
-import json
 from aiohttp import web
 import edge_tts
 
@@ -42,7 +41,12 @@ async def cors_middleware(app, handler):
         return response
     return middleware
 
+
 async def tts_handler(request):
+    """
+    Streaming TTS - returns audio chunks as they are generated.
+    Client can start playback before synthesis is complete.
+    """
     try:
         data = await request.json()
         text = data.get("text", "")
@@ -53,24 +57,36 @@ async def tts_handler(request):
         if not text:
             return web.json_response({"error": "text is required"}, status=400)
 
-        # Create communicate object
-        communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+        # Create streaming response - set CORS headers BEFORE prepare
+        response = web.StreamResponse(
+            status=200,
+            headers={
+                'Content-Type': 'audio/mpeg',
+                'Transfer-Encoding': 'chunked',
+                'Accept-Ranges': 'none',
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Methods': 'POST, OPTIONS',
+                'Access-Control-Allow-Headers': 'Content-Type',
+            }
+        )
+        await response.prepare(request)
 
-        # Collect audio data
-        audio_data = bytearray()
+        # Stream audio chunks directly
+        communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
-                audio_data.extend(chunk["data"])
+                try:
+                    await response.write(chunk["data"])
+                except ConnectionResetError:
+                    # Client disconnected mid-stream, abort gracefully
+                    break
 
-        # Convert to base64
-        audio_b64 = base64.b64encode(bytes(audio_data)).decode()
+        await response.write_eof()
+        return response
 
-        return web.json_response({
-            "audio": audio_b64,
-            "voice": voice,
-            "text": text
-        })
-
+    except ConnectionResetError:
+        # Client disconnected, no response needed
+        raise
     except Exception as e:
         return web.json_response({"error": str(e)}, status=500)
 
@@ -79,6 +95,7 @@ async def tts_with_timing_handler(request):
     """
     Returns audio + word timings for synchronized highlighting.
     Word timings are in milliseconds relative to audio start.
+    Uses SINGLE call to edge_tts instead of two.
     """
     try:
         data = await request.json()
@@ -90,12 +107,15 @@ async def tts_with_timing_handler(request):
         if not text:
             return web.json_response({"error": "text is required"}, status=400)
 
-        # Get word timings
-        communicate_words = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary='WordBoundary')
+        # Collect word timings and audio in SINGLE stream call
+        communicate = edge_tts.Communicate(
+            text, voice, rate=rate, pitch=pitch, boundary='WordBoundary'
+        )
         words = []
-        async for chunk in communicate_words.stream():
+        audio_data = bytearray()
+
+        async for chunk in communicate.stream():
             if chunk["type"] == "WordBoundary":
-                # offset and duration are in 100-nanosecond units
                 offset_ms = chunk["offset"] / 10 / 1000
                 duration_ms = chunk["duration"] / 10 / 1000
                 words.append({
@@ -103,12 +123,7 @@ async def tts_with_timing_handler(request):
                     "offset": round(offset_ms, 2),
                     "duration": round(duration_ms, 2)
                 })
-
-        # Get audio
-        communicate_audio = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
-        audio_data = bytearray()
-        async for chunk in communicate_audio.stream():
-            if chunk["type"] == "audio":
+            elif chunk["type"] == "audio":
                 audio_data.extend(chunk["data"])
 
         audio_b64 = base64.b64encode(bytes(audio_data)).decode()
@@ -127,12 +142,14 @@ async def tts_with_timing_handler(request):
 async def voices_handler(request):
     return web.json_response({"voices": VOICES})
 
+
 async def options_handler(request):
     return web.Response(headers={
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type'
     })
+
 
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/tts", tts_handler)
@@ -145,7 +162,7 @@ if __name__ == "__main__":
     print("Edge TTS Server starting on port 6006...")
     print(f"Voices: {VOICES}")
     print("\nEndpoints:")
-    print("  POST /tts            - basic TTS, returns audio only")
+    print("  POST /tts             - streaming TTS (audio chunks as generated)")
     print("  POST /tts_with_timing - TTS with word timings for highlighting")
-    print("  GET  /voices         - list available voices")
+    print("  GET  /voices          - list available voices")
     web.run_app(app, host="0.0.0.0", port=6006)
