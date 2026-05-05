@@ -441,7 +441,7 @@
   </div>
 
   <script>
-    const API_URL = 'http://localhost:6005';
+    const API_URL = 'http://1.14.99.150:6006';
     const DEFAULT_VOICE = 'en-US-AriaNeural';
 
     const today = new Date();
@@ -1235,7 +1235,7 @@
         updateProgress();
         setTimeout(() => {
           if (isPlaying) doPlay();
-        }, 50);
+        }, 1);
       };
 
       audioElement.play().catch(e => {
@@ -1251,7 +1251,10 @@
     
     renderDaysNav();
     render();
-    
+
+    // Preload audio for initial day immediately
+    preloadSentences(currentDay);
+
     document.addEventListener('dblclick', e => e.preventDefault());
   </script>
 </body>
