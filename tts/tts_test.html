@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TTS Server Test</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px;
+      color: #fff;
+      font-size: 16px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #00d9ff;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    select, input {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    select {
+      cursor: pointer;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #00d9ff;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d9ff, #00ff88);
+      color: #1a1a2e;
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      text-align: center;
+    }
+
+    .status.error {
+      background: rgba(255,100,100,0.1);
+      color: #ff6b6b;
+    }
+
+    .status.success {
+      background: rgba(0,255,136,0.1);
+      color: #00ff88;
+    }
+
+    .audio-info {
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .server-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+    }
+
+    .server-status .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #666;
+    }
+
+    .server-status .dot.connected {
+      background: #00ff88;
+    }
+
+    .server-status .dot.error {
+      background: #ff6b6b;
+    }
+
+    /* Word highlight styles */
+    .word-text {
+      display: inline;
+      padding: 2px 3px;
+      border-radius: 6px;
+      transition: background 0.1s ease, color 0.1s ease, transform 0.1s ease;
+    }
+
+    .word-text.active {
+      background: linear-gradient(135deg, #00d9ff, #00ff88);
+      color: #1a1a2e;
+      font-weight: 700;
+      transform: scale(1.05);
+      box-shadow: 0 0 12px rgba(0,217,255,0.6);
+    }
+
+    .word-text.read {
+      color: #00d9ff;
+      opacity: 0.8;
+    }
+
+    #audioInfo {
+      min-height: 60px;
+      padding: 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      margin-top: 12px;
+      line-height: 2;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad)" stroke-width="2">
+        <defs>
+          <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00d9ff"/>
+            <stop offset="100%" stop-color="#00ff88"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+      </svg>
+      TTS Server Test
+    </h1>
+
+    <div class="server-status">
+      <span class="dot" id="serverDot"></span>
+      <span id="serverStatus">Connecting to server...</span>
+    </div>
+
+    <div class="card">
+      <label>Text to synthesize</label>
+      <textarea id="textInput" placeholder="Enter text here...">Hello world, this is a test of the Edge TTS service.</textarea>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Voice</label>
+        <select id="voiceSelect">
+          <option value="en-US-AndrewNeural">en-US-AndrewNeural (Male)</option>
+          <option value="en-US-AriaNeural">en-US-AriaNeural (Female)</option>
+          <option value="en-US-GuyNeural">en-US-GuyNeural (Male)</option>
+          <option value="en-US-JennyNeural">en-US-JennyNeural (Female)</option>
+          <option value="en-GB-RyanNeural">en-GB-RyanNeural (Male UK)</option>
+          <option value="en-GB-SoniaNeural">en-GB-SoniaNeural (Female UK)</option>
+          <option value="zh-CN-XiaoxiaoNeural">zh-CN-XiaoxiaoNeural (Female)</option>
+          <option value="zh-CN-YunxiNeural">zh-CN-YunxiNeural (Male)</option>
+          <option value="zh-CN-YunyangNeural">zh-CN-YunyangNeural (Male News)</option>
+          <option value="zh-CN-XiaoyiNeural">zh-CN-XiaoyiNeural (Female)</option>
+          <option value="zh-CN-YunjianNeural">zh-CN-YunjianNeural (Male)</option>
+          <option value="zh-CN-YunxiaNeural">zh-CN-YunxiaNeural (Female)</option>
+          <option value="zh-TW-HsiaoChenNeural">zh-TW-HsiaoChenNeural (Female TW)</option>
+        </select>
+      </div>
+      <div>
+        <label>Rate</label>
+        <input type="text" id="rateInput" value="+0%" placeholder="+0%">
+      </div>
+      <div>
+        <label>Pitch</label>
+        <input type="text" id="pitchInput" value="+0Hz" placeholder="+0Hz">
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-secondary" id="voicesBtn" onclick="loadVoices()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 4v6h6M23 20v-6h-6"/>
+          <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+        </svg>
+        Refresh
+      </button>
+      <button class="btn btn-primary" id="synthBtn" onclick="synthesize()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        Synthesize
+      </button>
+      <button class="btn btn-secondary" id="playBtn" onclick="playAudio()" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        Play
+      </button>
+    </div>
+
+    <div class="status" id="status">Ready</div>
+    <div class="audio-info" id="audioInfo"></div>
+  </div>
+
+  <script>
+    const API_URL = 'http://1.14.99.150:6006';
+    let audioData = null;
+    let audioElement = null;
+    let wordTimings = [];
+    let currentWordIndex = -1;
+
+    async function loadVoices() {
+      const status = document.getElementById('status');
+      status.textContent = 'Loading voices...';
+      status.className = 'status';
+
+      try {
+        const res = await fetch(`${API_URL}/voices`);
+        const data = await res.json();
+        const select = document.getElementById('voiceSelect');
+        select.innerHTML = data.voices.map(v =>
+          `<option value="${v}">${v}</option>`
+        ).join('');
+        status.textContent = `Loaded ${data.voices.length} voices`;
+        status.className = 'status success';
+      } catch (e) {
+        status.textContent = 'Failed to load voices: ' + e.message;
+        status.className = 'status error';
+      }
+    }
+
+    function checkServer() {
+      fetch(`${API_URL}/voices`)
+        .then(res => {
+          document.getElementById('serverDot').className = 'dot connected';
+          document.getElementById('serverStatus').textContent = 'Connected to TTS server';
+        })
+        .catch(() => {
+          document.getElementById('serverDot').className = 'dot error';
+          document.getElementById('serverStatus').textContent = 'Server not connected';
+        });
+    }
+
+    function renderWordHighlight(words, currentIdx) {
+      // words: array of {text} from backend wordTimings, or text.split(' ') as fallback
+      if (!words || !words.length) return '';
+
+      let html = '';
+      words.forEach((word, i) => {
+        const wordText = typeof word === 'string' ? word : word.text;
+        const cls = i < currentIdx ? 'read' : (i === currentIdx ? 'active' : '');
+        html += `<span class="word-text ${cls}" data-index="${i}">${wordText}</span>`;
+      });
+      return html;
+    }
+
+    async function synthesize() {
+      const text = document.getElementById('textInput').value.trim();
+      if (!text) {
+        document.getElementById('status').textContent = 'Please enter text';
+        document.getElementById('status').className = 'status error';
+        return;
+      }
+
+      const voice = document.getElementById('voiceSelect').value;
+      const rate = document.getElementById('rateInput').value || '+0%';
+      const pitch = document.getElementById('pitchInput').value || '+0Hz';
+
+      const synthBtn = document.getElementById('synthBtn');
+      const playBtn = document.getElementById('playBtn');
+      const status = document.getElementById('status');
+      const audioInfo = document.getElementById('audioInfo');
+
+      synthBtn.disabled = true;
+      playBtn.disabled = true;
+      status.textContent = 'Synthesizing...';
+      status.className = 'status';
+      audioInfo.innerHTML = '';
+
+      try {
+        // Use tts_with_timing endpoint
+        const res = await fetch(`${API_URL}/tts_with_timing`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, voice, rate, pitch })
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+
+        // Decode base64 to audio blob
+        const binaryString = atob(data.audio);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'audio/mpeg' });
+        audioData = URL.createObjectURL(blob);
+
+        // Store word timings
+        wordTimings = data.words || [];
+        currentWordIndex = -1;
+
+        // Render initial highlight using wordTimings (authoritative word list from TTS)
+        audioInfo.innerHTML = renderWordHighlight(wordTimings, -1);
+
+        status.textContent = `Synthesized: "${text.substring(0, 50)}${text.length > 50 ? '...' : ''}"`;
+        status.className = 'status success';
+
+        playBtn.disabled = false;
+      } catch (e) {
+        status.textContent = 'Error: ' + e.message;
+        status.className = 'status error';
+      } finally {
+        synthBtn.disabled = false;
+      }
+    }
+
+    function updateHighlight(currentTimeMs) {
+      if (!wordTimings.length) return;
+
+      // Find current word: last word with offset <= currentTime
+      let activeIdx = -1;
+      for (let i = 0; i < wordTimings.length; i++) {
+        if (currentTimeMs >= wordTimings[i].offset) {
+          activeIdx = i;
+        }
+      }
+
+      if (activeIdx !== currentWordIndex) {
+        currentWordIndex = activeIdx;
+        document.getElementById('audioInfo').innerHTML = renderWordHighlight(wordTimings, activeIdx);
+      }
+    }
+
+    function playAudio() {
+      if (!audioData) return;
+
+      if (audioElement) {
+        audioElement.pause();
+        audioElement = null;
+      }
+
+      audioElement = new Audio(audioData);
+
+      audioElement.ontimeupdate = () => {
+        const currentTimeMs = audioElement.currentTime * 1000;
+        updateHighlight(currentTimeMs);
+      };
+
+      audioElement.onended = () => {
+        currentWordIndex = -1;
+        document.getElementById('audioInfo').innerHTML = renderWordHighlight(wordTimings, -1);
+        document.getElementById('status').textContent = 'Playback complete';
+      };
+
+      audioElement.play();
+      document.getElementById('status').textContent = 'Playing...';
+      document.getElementById('status').className = 'status success';
+    }
+
+    // Check server on load
+    checkServer();
+
+    // Auto load voices
+    loadVoices();
+  </script>
+</body>
+</html>
